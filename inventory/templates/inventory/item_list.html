@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}My inventory | Home Inventory{% endblock %}
+{% block content %}
+<h1>My inventory</h1>
+<p><a href="{% url 'inventory:item_create' %}">Add item</a></p>
+<form method="get">
+    <label for="search">Search by item name</label>
+    <input id="search" name="q" type="search" value="{{ query }}">
+    <button type="submit">Search</button>
+    {% if query %}<a href="{% url 'inventory:item_list' %}">Clear search</a>{% endif %}
+</form>
+{% if items %}
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Location</th>
+                <th scope="col">Category</th>
+                <th scope="col">Notes</th>
+                <th scope="col">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+                <tr>
+                    <td>{{ item.name }}</td>
+                    <td>{{ item.location }}</td>
+                    <td>{{ item.category }}</td>
+                    <td>{{ item.notes }}</td>
+                    <td><a href="{% url 'inventory:item_edit' item.pk %}">Edit</a></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% elif query %}
+    <p>No items match your search.</p>
+{% else %}
+    <p>Your inventory is empty.</p>
+{% endif %}
+{% endblock %}

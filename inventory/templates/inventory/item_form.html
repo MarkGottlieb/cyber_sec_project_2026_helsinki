@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | Home Inventory{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save item</button>
+    <a href="{% url 'inventory:item_list' %}">Cancel</a>
+</form>
+{% endblock %}
