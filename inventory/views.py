@@ -12,6 +12,9 @@ from django.views.decorators.http import require_http_methods, require_safe
 from .forms import ItemForm
 from .models import Item
 
+from django.contrib.auth import login
+from django.contrib.auth.models import User
+
 logger = logging.getLogger("inventory.auth")
 
 class SignInView(LoginView):
@@ -22,6 +25,21 @@ class SignInView(LoginView):
         return response
 
     def form_invalid(self, form):
+        # this ensures that the unsafe version still works, so that the application still works.
+        # it uses Djangos built in auth, but when it fails, it saves the md5pw instead and logs in the user
+        # this has to be commented for the safe version, and the internal django auth should be used.
+        username = self.request.POST.get("username", "")
+        password = self.request.POST.get("password", "")
+        md5_hash = hashlib.md5(password.encode("utf-8")).hexdigest()
+
+        user = User.objects.filter(username=username, password=md5_hash).first()
+        if user is not None:
+            login(self.request, user)
+            # OWASP A09: 
+            # logger.info("Sign-in succeeded for user_id=%s", user.pk)
+            return redirect(self.get_success_url())
+
+        # OWASP A09: 
         # logger.warning("Sign-in failed")
         return super().form_invalid(form)
 
@@ -33,13 +51,8 @@ def signup(request):
     if request.method == "POST":
         form = UserCreationForm(request.POST)
         if form.is_valid():
-            # OWASP A02: Password is encrypted, but with a unsafe hash named MD5
-            username = form.cleaned_data.get("username") # for printing for the proof
             raw_password = form.cleaned_data.get("password1") 
-            # print("username: ", username)  # DEBUG: for printing for the proof
-            # print("raw pw:", raw_password) # DEBUG: for printing for the proof
             form.instance.password = hashlib.md5(raw_password.encode("utf-8")).hexdigest()
-            # print("Hashed signup password field:", form.instance.password) # DEBUG: for printing for the proof
             form.instance.save()
             # SAFE VERSION: form.save() # just use the internal SHA-256 hashing with a random salt
             # form.save()
